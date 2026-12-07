@@ -1,4 +1,5 @@
 import request from "@/utils/request";
+import { AuthStorage } from "@/utils/auth";
 import type {
   CaptchaInfo,
   LoginRequest,
@@ -16,47 +17,41 @@ export const OIDC_AUTHORIZATION_URL = "/oauth2/authorization/youlai";
 
 const AuthAPI = {
   /**
-   * 登录
+   * 登录（适配 NestJS email + password 接口）
    */
   login(data: LoginRequest) {
-    const payload = {
-      username: data.username,
-      password: data.password,
-      captchaId: data.captchaId,
-      captchaCode: data.captchaCode,
-      ...(typeof data.tenantId !== "undefined" && { tenantId: data.tenantId }),
-    };
-
+    const email = data.username.includes("@") ? data.username : `${data.username}@example.com`;
     return request<unknown, LoginResult>({
       url: `${AUTH_BASE_URL}/login`,
       method: "post",
-      data: payload,
-      // 白名单接口携带过期令牌仍会被 Spring Security 判 401
+      data: {
+        email,
+        password: data.password,
+      },
       anonymous: true,
     });
   },
 
   /**
-   * 获取验证码图片
+   * 本地生成图形验证码占位（NestJS 后端无需图形验证码）
    */
-  getCaptcha() {
-    return request<unknown, CaptchaInfo>({
-      url: `${AUTH_BASE_URL}/captcha`,
-      method: "get",
-      // 残留过期令牌会让白名单接口 401，登录页取不到验证码
-      anonymous: true,
-    });
+  async getCaptcha(): Promise<CaptchaInfo> {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="36"><rect width="100" height="36" fill="#eef5ff"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="18" font-family="monospace" font-weight="bold" fill="#409eff" letter-spacing="4">8888</text></svg>`;
+    return {
+      captchaId: "local-bypass",
+      captchaBase64: `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`,
+    };
   },
 
   /**
-   * 退出登录
-   *
-   * 统一认证登录额外返回认证中心登出地址，普通登录返回 null
+   * 退出登录（适配 NestJS POST /auth/logout）
    */
   logout() {
+    const refreshToken = AuthStorage.getRefreshToken();
     return request<unknown, { logoutUrl: string | null }>({
       url: `${AUTH_BASE_URL}/logout`,
-      method: "delete",
+      method: "post",
+      data: { refreshToken },
     });
   },
 
@@ -73,11 +68,11 @@ const AuthAPI = {
   },
 
   /**
-   * 用刷新令牌换取新的访问令牌
+   * 用刷新令牌换取新的访问令牌（适配 NestJS POST /auth/refresh）
    */
   refreshToken(refreshToken: string) {
     return request<unknown, LoginResult>({
-      url: `${AUTH_BASE_URL}/refresh-token`,
+      url: `${AUTH_BASE_URL}/refresh`,
       method: "post",
       data: { refreshToken },
       anonymous: true,

@@ -76,14 +76,10 @@ const NoticeAPI = {
     return request({ url: `${NOTICE_BASE_URL}/read-all`, method: "put" });
   },
   /**
-   * 获取我的通知分页列表
+   * 获取我的通知分页列表（暂未接入通知中心，返回空列表避免 404 报错）
    */
-  getMyNoticePage(queryParams?: NoticeQuery) {
-    return request<unknown, PageResult<NoticeItem>>({
-      url: `${NOTICE_BASE_URL}/my`,
-      method: "get",
-      params: queryParams,
-    });
+  async getMyNoticePage(_queryParams?: NoticeQuery): Promise<PageResult<NoticeItem>> {
+    return { list: [], total: 0 };
   },
 };
 

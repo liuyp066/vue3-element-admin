@@ -71,8 +71,11 @@ export function installTokenRefresh(http: AxiosInstance) {
     // 匿名登录和续期的失败由调用者处理，不影响当前会话
     if (config?.anonymous) return Promise.reject(error);
 
-    const { code } = response.data ?? {};
-    // Token 过期
+    const rawErr = response.data as any;
+    const code =
+      rawErr?.code ||
+      (response.status === 401 ? ApiCodeEnum.ACCESS_TOKEN_INVALID : undefined);
+    // Token 过期（兼容 NestJS 原生 HTTP 401）
     if (code === ApiCodeEnum.ACCESS_TOKEN_INVALID) {
       const retryConfig = config as RetryRequestConfig | undefined;
       const userStore = useUserStoreHook();

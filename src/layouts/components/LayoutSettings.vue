@@ -241,6 +241,53 @@
           <el-switch v-model="settingsStore.colorWeak" />
         </div>
       </section>
+
+      <section class="layout-settings__section">
+        <div class="layout-settings__section-title">🤖 澳龙机器人 AI 配置</div>
+
+        <div class="mb-3">
+          <div class="text-xs text-gray-500 mb-1">API 接口地址（OpenAI 兼容格式）</div>
+          <el-input
+            v-model.trim="settingsStore.aiApiUrl"
+            placeholder="例如 https://api.deepseek.com/v1"
+            size="small"
+            clearable
+          />
+        </div>
+
+        <div class="mb-3">
+          <div class="text-xs text-gray-500 mb-1">API Key（密钥）</div>
+          <el-input
+            v-model.trim="settingsStore.aiApiKey"
+            type="password"
+            show-password
+            placeholder="请输入您的 API Key (sk-...)"
+            size="small"
+            clearable
+          />
+        </div>
+
+        <div class="mb-3">
+          <div class="text-xs text-gray-500 mb-1">模型名称（Model）</div>
+          <el-input
+            v-model.trim="settingsStore.aiModel"
+            placeholder="例如 deepseek-chat / gpt-4o-mini / qwen-plus"
+            size="small"
+            clearable
+          />
+        </div>
+
+        <el-button
+          type="primary"
+          size="small"
+          plain
+          :loading="aiTestLoading"
+          style="width: 100%"
+          @click="testAiConnection"
+        >
+          {{ aiTestLoading ? "正在测试连接..." : "测试 AI 模型连接" }}
+        </el-button>
+      </section>
     </div>
 
     <template #footer>
@@ -276,6 +323,7 @@ import {
   ThemeMode,
 } from "@/enums";
 import { useSettingsStore } from "@/stores";
+import { AolongAiAPI } from "@/api/ai";
 import { themeColorNames, themePalettePresets } from "@/settings";
 import type { ThemeColorMap, ThemeColorName, ThemePalettePreset } from "@/settings";
 
@@ -288,6 +336,28 @@ const resetIcon = markRaw(RefreshLeft);
 
 const copyLoading = ref(false);
 const resetLoading = ref(false);
+const aiTestLoading = ref(false);
+
+async function testAiConnection() {
+  if (!settingsStore.aiApiUrl || !settingsStore.aiApiKey || !settingsStore.aiModel) {
+    ElMessage.warning("请先填写完整的 API 地址、Key 和模型名称");
+    return;
+  }
+  aiTestLoading.value = true;
+  try {
+    const res = await AolongAiAPI.chat({
+      apiUrl: settingsStore.aiApiUrl,
+      apiKey: settingsStore.aiApiKey,
+      model: settingsStore.aiModel,
+      messages: [{ role: "user", content: "你好，请简短回复：连接成功" }],
+    });
+    ElMessage.success(`连接成功！模型回复：${res.content.slice(0, 30)}`);
+  } catch (e: any) {
+    ElMessage.error(e?.message || "连接测试失败");
+  } finally {
+    aiTestLoading.value = false;
+  }
+}
 
 interface LayoutOption {
   value: LayoutMode;

@@ -12,35 +12,40 @@ const LOG_BASE_URL = "/api/v1/logs";
 
 const LogAPI = {
   /**
-   * 获取日志分页列表
+   * 获取日志分页列表（适配 NestJS /logs 响应字段）
    */
-  getPage(queryParams: LogQuery) {
-    return request<unknown, PageResult<LogItem>>({
+  async getPage(queryParams: LogQuery): Promise<PageResult<LogItem>> {
+    const res = await request<unknown, { list: any[]; total: number }>({
       url: LOG_BASE_URL,
       method: "get",
-      params: queryParams,
+      params: {
+        page: queryParams?.pageNum ?? 1,
+        pageSize: queryParams?.pageSize ?? 20,
+      },
     });
+    const list = (res.list || []).map((l) => ({
+      id: l.id,
+      module: l.module,
+      content: l.action,
+      requestUri: l.path,
+      method: l.method,
+      ip: l.ip || "-",
+      region: "内网",
+      browser: "-",
+      os: "-",
+      executionTime: l.durationMs ?? 0,
+      createTime: l.createdAt,
+      operator: l.userEmail || "system",
+    })) as LogItem[];
+    return { list, total: res.total ?? list.length };
   },
 
-  /**
-   * 获取访问趋势统计
-   */
-  getVisitTrend(queryParams: VisitTrendQuery) {
-    return request<unknown, VisitTrendDetail>({
-      url: `${LOG_BASE_URL}/analytics/trend`,
-      method: "get",
-      params: queryParams,
-    });
+  async getVisitTrend(_queryParams: VisitTrendQuery): Promise<VisitTrendDetail> {
+    return { dates: [], pvList: [], ipList: [] };
   },
 
-  /**
-   * 获取访问概览统计
-   */
-  getVisitOverview() {
-    return request<unknown, VisitOverviewDetail>({
-      url: `${LOG_BASE_URL}/analytics/overview`,
-      method: "get",
-    });
+  async getVisitOverview(): Promise<VisitOverviewDetail> {
+    return { todayPvCount: 0, totalPvCount: 0, todayUvCount: 0, totalUvCount: 0 } as any;
   },
 };
 

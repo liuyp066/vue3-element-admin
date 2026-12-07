@@ -36,6 +36,17 @@ http.interceptors.response.use(
       }
     }
 
+    // 兼容 NestJS 原生 RESTful JSON（无外层 code 包装时自动视为成功）
+    const rawData = response.data as any;
+    if (rawData && typeof rawData === "object" && !("code" in rawData)) {
+      response.data = {
+        code: ApiCodeEnum.SUCCESS,
+        data: rawData,
+        msg: "ok",
+      } as ApiResult;
+      return response;
+    }
+
     const { code, msg } = response.data;
 
     if (code === ApiCodeEnum.SUCCESS) {
@@ -64,7 +75,18 @@ http.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    const { code, msg } = response.data as ApiResult;
+    // 兼容 NestJS 原生异常响应（status 401/403 及 message 字段）
+    const rawErr = response.data as any;
+    const code =
+      rawErr?.code ||
+      (response.status === 401
+        ? ApiCodeEnum.ACCESS_TOKEN_INVALID
+        : response.status === 403
+          ? ApiCodeEnum.PERMISSION_DENIED
+          : String(response.status));
+    const msg = Array.isArray(rawErr?.message)
+      ? rawErr.message.join("; ")
+      : rawErr?.msg || rawErr?.message || "请求失败";
 
     // 令牌失效已交由前面的续期拦截器处理，这里不重复提示
     if (code === ApiCodeEnum.ACCESS_TOKEN_INVALID || code === ApiCodeEnum.REFRESH_TOKEN_INVALID) {

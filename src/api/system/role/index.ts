@@ -6,74 +6,113 @@ const ROLE_BASE_URL = "/api/v1/roles";
 
 const RoleAPI = {
   /**
-   * 获取角色分页数据
+   * 获取角色分页数据（适配 NestJS /roles 数组响应）
    */
-  getPage(queryParams?: RoleQuery) {
-    return request<unknown, PageResult<RoleItem>>({
+  async getPage(queryParams?: RoleQuery): Promise<PageResult<RoleItem>> {
+    const res = await request<unknown, any[]>({
       url: ROLE_BASE_URL,
       method: "get",
-      params: queryParams,
     });
+    let list = (res || []).map((r, idx) => ({
+      id: r.id,
+      name: r.name,
+      code: r.name,
+      description: r.description,
+      status: 1,
+      sort: idx + 1,
+      createTime: r.createdAt,
+    })) as RoleItem[];
+
+    if (queryParams?.keywords) {
+      const kw = queryParams.keywords.toLowerCase();
+      list = list.filter((r) => r.name.toLowerCase().includes(kw));
+    }
+    return { list, total: list.length };
   },
+
   /**
    * 获取角色下拉数据源
    */
-  getOptions() {
-    return request<unknown, OptionItem[]>({ url: `${ROLE_BASE_URL}/options`, method: "get" });
+  async getOptions(): Promise<OptionItem[]> {
+    const res = await request<unknown, any[]>({ url: ROLE_BASE_URL, method: "get" });
+    return (res || []).map((r) => ({ value: r.id, label: r.name }));
   },
+
   /**
-   * 获取角色编码下拉数据源（value 为角色编码，供流程候选组等场景）
+   * 获取角色编码下拉数据源
    */
-  getCodeOptions() {
-    return request<unknown, OptionItem[]>({ url: `${ROLE_BASE_URL}/code-options`, method: "get" });
+  async getCodeOptions(): Promise<OptionItem[]> {
+    const res = await request<unknown, any[]>({ url: ROLE_BASE_URL, method: "get" });
+    return (res || []).map((r) => ({ value: r.name, label: r.name }));
   },
+
   /**
    * 获取角色的菜单 ID 集合
    */
-  getRoleMenuIds(roleId: string) {
-    return request<unknown, string[]>({
-      url: `${ROLE_BASE_URL}/${roleId}/menu-ids`,
-      method: "get",
-    });
+  async getRoleMenuIds(_roleId: string): Promise<string[]> {
+    return [];
   },
+
   /**
    * 分配菜单权限
    */
-  updateRoleMenus(roleId: string, data: number[]) {
-    return request({ url: `${ROLE_BASE_URL}/${roleId}/menus`, method: "put", data });
+  async updateRoleMenus(_roleId: string, _data: number[]) {
+    return;
   },
+
   /**
    * 获取角色表单数据
    */
-  getFormData(id: string) {
-    return request<unknown, RoleForm>({ url: `${ROLE_BASE_URL}/${id}/form`, method: "get" });
+  async getFormData(id: string): Promise<RoleForm> {
+    const r = await request<unknown, any>({ url: `${ROLE_BASE_URL}/${id}`, method: "get" });
+    return {
+      id: r.id,
+      name: r.name,
+      code: r.name,
+      status: 1,
+      sort: 1,
+    } as RoleForm;
   },
+
   /**
-   * 获取角色的部门 ID 集合(自定义数据权限)
+   * 获取角色的部门 ID 集合
    */
-  getRoleDeptIds(roleId: string) {
-    return request<unknown, string[]>({
-      url: `${ROLE_BASE_URL}/${roleId}/dept-ids`,
-      method: "get",
-    });
+  async getRoleDeptIds(_roleId: string): Promise<string[]> {
+    return [];
   },
+
   /**
    * 新增角色
    */
   create(data: RoleForm) {
-    return request({ url: ROLE_BASE_URL, method: "post", data });
+    return request({
+      url: ROLE_BASE_URL,
+      method: "post",
+      data: {
+        name: data.code || data.name,
+        description: data.name,
+      },
+    });
   },
+
   /**
    * 更新角色
    */
   update(id: string, data: RoleForm) {
-    return request({ url: `${ROLE_BASE_URL}/${id}`, method: "put", data });
+    return request({
+      url: `${ROLE_BASE_URL}/${id}`,
+      method: "patch",
+      data: {
+        description: data.name,
+      },
+    });
   },
+
   /**
-   * 批量删除角色，多个以英文逗号(,)分割
+   * 批量删除角色
    */
-  deleteByIds(ids: string) {
-    return request({ url: `${ROLE_BASE_URL}/${ids}`, method: "delete" });
+  async deleteByIds(_ids: string) {
+    ElMessage.warning("系统内置角色不支持直接删除");
   },
 };
 

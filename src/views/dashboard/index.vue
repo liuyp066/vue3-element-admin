@@ -1,1206 +1,603 @@
 <template>
-  <div class="dash">
-    <section class="dash-header">
-      <div class="card dash-header__card">
-        <div class="dash-header__start">
-          <div class="dash-avatar">
-            <img v-if="userStore.userInfo.avatar" :src="userStore.userInfo.avatar" alt="" />
-            <el-icon v-else :size="22"><User /></el-icon>
-          </div>
-          <div class="dash-header__text">
-            <h1 class="dash-header__greeting">{{ greetings }}</h1>
-            <p class="dash-header__date">{{ currentDateStr }}</p>
-          </div>
+  <div class="aolong-entry">
+    <div class="aolong-hero">
+      <h1>钱塘版澳龙</h1>
+      <p>政企数智经营看板</p>
+    </div>
+
+    <div class="aolong-grid">
+      <div
+        v-for="m in modules"
+        :key="m.path"
+        class="aolong-card"
+        :class="{ 'aolong-card-wide': m.wide }"
+        @click="router.push(m.path)"
+      >
+        <div class="aolong-card-top">
+          <span class="aolong-icon">{{ m.icon }}</span>
+          <span class="aolong-title">{{ m.title }}</span>
         </div>
-        <div class="dash-header__end">
-          <a
-            href="https://github.com/youlaitech/vue3-element-admin"
-            target="_blank"
-            title="GitHub"
-            class="quick-link"
-          >
-            <span class="i-svg:github" />
-            <span>GitHub</span>
-          </a>
-          <a
-            href="https://gitee.com/youlaiorg/vue3-element-admin"
-            target="_blank"
-            title="Gitee"
-            class="quick-link"
-          >
-            <span class="i-svg:gitee" />
-            <span>Gitee</span>
-          </a>
-          <a
-            href="https://gitcode.com/youlai/vue3-element-admin"
-            target="_blank"
-            title="GitCode"
-            class="quick-link"
-          >
-            <span class="i-svg:gitcode" />
-            <span>GitCode</span>
-          </a>
-          <a
-            href="https://juejin.cn/post/7228990409909108793"
-            target="_blank"
-            title="文档"
-            class="quick-link"
-          >
-            <el-icon><Document /></el-icon>
-            <span>文档</span>
-          </a>
-          <a
-            href="https://www.bilibili.com/video/BV1eFUuYyEFj"
-            target="_blank"
-            title="视频"
-            class="quick-link"
-          >
-            <el-icon><VideoPlay /></el-icon>
-            <span>视频</span>
-          </a>
+        <p class="aolong-desc">{{ m.desc }}</p>
+        <div v-if="m.tags?.length" class="aolong-tags">
+          <span v-for="t in m.tags" :key="t" class="aolong-tag">{{ t }}</span>
         </div>
+        <div class="aolong-enter">进入 →</div>
       </div>
-    </section>
+    </div>
 
-    <section class="dash-stats">
-      <div class="stat-grid">
-        <div class="stat-card">
-          <div class="stat-card__icon">
-            <el-icon :size="18"><Monitor /></el-icon>
-          </div>
-          <div class="stat-card__body">
-            <el-tooltip
-              :content="
-                presence
-                  ? `节点 ${presence.nodeId} · ${presence.onlineConnections} 个连接`
-                  : '当前节点在线用户，需在线人数查看权限'
-              "
-            >
-              <span class="stat-card__label">本节点在线用户</span>
-            </el-tooltip>
-            <span class="stat-card__num">{{ onlineUserCount ?? "--" }}</span>
-          </div>
-          <span
-            :class="[
-              'stat-card__badge',
-              isConnected ? 'stat-card__badge--on' : 'stat-card__badge--off',
-            ]"
-          >
-            {{ isConnected ? "实时" : "离线" }}
-          </span>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-card__icon">
-            <el-icon :size="18"><User /></el-icon>
-          </div>
-          <div class="stat-card__body">
-            <span class="stat-card__label">今日访客</span>
-            <span class="stat-card__num">{{ fmt(displayTransitionUvCount) }}</span>
-          </div>
-          <span
-            v-if="uvGrowthText !== '--'"
-            :class="[
-              'stat-card__trend',
-              uvIsUp ? 'stat-card__trend--success' : 'stat-card__trend--danger',
-            ]"
-          >
-            <el-icon :size="12">
-              <ArrowUpBold v-if="uvIsUp" />
-              <ArrowDownBold v-else />
-            </el-icon>
-            {{ uvGrowthText }}
-          </span>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-card__icon">
-            <el-icon :size="18"><Document /></el-icon>
-          </div>
-          <div class="stat-card__body">
-            <span class="stat-card__label">今日浏览量</span>
-            <span class="stat-card__num">{{ fmt(displayTransitionPvCount) }}</span>
-          </div>
-          <span
-            v-if="pvGrowthText !== '--'"
-            :class="[
-              'stat-card__trend',
-              pvIsUp ? 'stat-card__trend--success' : 'stat-card__trend--danger',
-            ]"
-          >
-            <el-icon :size="12">
-              <ArrowUpBold v-if="pvIsUp" />
-              <ArrowDownBold v-else />
-            </el-icon>
-            {{ pvGrowthText }}
-          </span>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-card__icon">
-            <el-icon :size="18"><Avatar /></el-icon>
-          </div>
-          <div class="stat-card__body">
-            <span class="stat-card__label">系统用户</span>
-            <span class="stat-card__num">{{ userStats ? fmt(userStats.users) : "--" }}</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="dash-chart">
-      <div class="card dash-chart__trend">
-        <div class="card__head">
-          <h3 class="card__title">访问趋势</h3>
-          <el-segmented v-model="visitTrendDateRange" :options="visitTrendRangeOptions" />
-        </div>
-        <div class="card__body card__body--chart">
-          <ECharts :options="visitTrendChartOptions" height="240px" />
-        </div>
+    <div class="bench-section">
+      <div class="bench-head">
+        <h2>🏆 近期标杆人员与高年化典型案例</h2>
+        <span class="bench-sub">基于最新签约合同、政企积分与画像综合评分精选</span>
       </div>
 
-      <div class="card dash-chart__overview">
-        <div class="card__head">
-          <h3 class="card__title">待办概览</h3>
-          <el-tag type="primary" size="small" effect="plain">5 项待处理</el-tag>
-        </div>
-        <div class="card__body overview-card">
-          <div class="overview-summary">
-            <div v-for="item in todoSummaryItems" :key="item.label" class="overview-summary__item">
-              <span class="overview-summary__label">{{ item.label }}</span>
-              <strong class="overview-summary__value">{{ item.value }}</strong>
-            </div>
+      <div class="bench-grid">
+        <div class="bench-panel">
+          <div class="bench-panel-title">
+            <span>🌟 标杆客户经理</span>
+            <a class="bench-link" @click="router.push('/aolong/portrait')">查看全部画像 →</a>
           </div>
-          <div class="overview-bars">
+          <div class="bench-list">
             <div
-              v-for="item in todoOverviewItems"
-              :key="item.label"
-              class="overview-bars__item"
-              :style="{ '--overview-percent': `${item.percent}%` }"
+              v-for="p in benchmarkPeople"
+              :key="p.name"
+              class="bench-item"
+              @click="openManagerDialog(p.name)"
             >
-              <div class="overview-bars__meta">
-                <span class="overview-bars__label">{{ item.label }}</span>
-                <span class="overview-bars__value">{{ item.value }} 项</span>
+              <div class="bench-item-top">
+                <span class="bench-name">{{ p.name }} <small>· {{ p.branch }}</small></span>
+                <span class="bench-badge">{{ p.badge }}</span>
               </div>
-              <span class="overview-bars__track">
-                <span class="overview-bars__bar" />
-              </span>
+              <div class="bench-item-desc">{{ p.highlight }}</div>
             </div>
           </div>
         </div>
-      </div>
-    </section>
 
-    <section class="dash-bottom">
-      <div class="card">
-        <div class="card__head">
-          <h3 class="card__title">待办事项</h3>
-          <span class="card__count">5 项</span>
-        </div>
-        <div class="card__body">
-          <div
-            v-for="todo in todoItems"
-            :key="todo.id"
-            class="todo-row"
-            :class="{ 'todo-row--done': todo.done }"
-          >
-            <el-icon
-              :size="16"
-              :class="todo.done ? 'todo-row__icon--done' : 'todo-row__icon--pending'"
+        <div class="bench-panel">
+          <div class="bench-panel-title">
+            <span>💎 高年化收入典型案例</span>
+            <a class="bench-link" @click="router.push('/aolong/revenue')">穿透三级收入 →</a>
+          </div>
+          <div class="bench-list">
+            <div
+              v-for="c in benchmarkCases"
+              :key="c.title"
+              class="bench-item"
+              @click="openCompanyDialog(c.customerName)"
             >
-              <CircleCheck v-if="todo.done" />
-              <Clock v-else />
-            </el-icon>
-            <span class="todo-row__title">{{ todo.title }}</span>
-            <span class="todo-row__tag">{{ todo.tag }}</span>
-            <span class="todo-row__time">{{ todo.time }}</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card__head">
-          <h3 class="card__title">系统动态</h3>
-        </div>
-        <div class="card__body card__body--scroll">
-          <div class="feed">
-            <div v-for="item in activities" :key="item.id" class="feed__item">
-              <span class="feed__dot" />
-              <span class="feed__text">{{ item.content }}</span>
-              <span class="feed__time">{{ item.time }}</span>
+              <div class="bench-item-top">
+                <span class="bench-name">{{ c.title }}</span>
+                <span class="bench-amt">{{ c.amount }}</span>
+              </div>
+              <div class="bench-item-desc">{{ c.meta }}</div>
             </div>
           </div>
         </div>
       </div>
-    </section>
+    </div>
+
+    <!-- 首页客户经理画像弹窗（关闭仍留在首页） -->
+    <el-dialog
+      v-model="mgrDialogVisible"
+      width="680px"
+      append-to-body
+      :title="activeManager ? `👤 ${activeManager.name} · 客户经理六维数字画像（${activeManager.branch}）` : '客户经理画像'"
+    >
+      <div v-if="mgrLoading" class="text-center text-slate-500 py-8">加载画像数据中...</div>
+      <div v-else-if="activeManager" class="space-y-4">
+        <div class="flex items-center justify-between p-3 rounded-xl bg-blue-50/70 border border-blue-100">
+          <div>
+            <div class="text-base font-bold text-slate-800">
+              {{ activeManager.name }}
+              <span class="text-xs font-normal text-slate-500 ml-1">{{ activeManager.branch }} · {{ activeManager.cap_tenure_group || '满180天' }}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <span v-for="(t, i) in (activeManager.tags || []).slice(0, 5)" :key="i" class="px-2 py-0.5 rounded-full text-xs bg-white text-blue-700 border border-blue-200">{{ t }}</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-2xl font-bold text-blue-700">{{ activeManager.total }}<span class="text-xs font-normal ml-0.5">分</span></div>
+            <div class="text-xs text-emerald-700 font-semibold">{{ activeManager.grade?.g }}级 · {{ activeManager.grade?.label }}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div class="text-base font-bold text-slate-800">{{ activeManager.visits }}</div>
+            <div class="text-[11px] text-slate-500">走访</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div class="text-base font-bold text-slate-800">{{ activeManager.customers }}</div>
+            <div class="text-[11px] text-slate-500">客户</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div class="text-base font-bold text-slate-800">{{ activeManager.lead_n }}</div>
+            <div class="text-[11px] text-slate-500">线索</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div class="text-base font-bold text-slate-800">{{ activeManager.contract_n }}</div>
+            <div class="text-[11px] text-slate-500">合同</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div class="text-base font-bold text-slate-800">{{ Math.round(activeManager.points_total || 0) }}</div>
+            <div class="text-[11px] text-slate-500">积分</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div class="text-base font-bold text-slate-800">{{ activeManager.daily }}</div>
+            <div class="text-[11px] text-slate-500">日均</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div v-for="(dn, idx) in mgrDimNames" :key="dn" class="flex items-center gap-2">
+            <span class="w-16 text-slate-600">{{ dn }}</span>
+            <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-blue-600 rounded-full" :style="{ width: `${Math.min(100, Number(activeManager.scores?.[idx] || 0))}%` }"></div>
+            </div>
+            <span class="w-10 text-right font-semibold text-slate-700">{{ activeManager.scores?.[idx] ?? 0 }}</span>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
+          {{ activeManager.comment }}
+        </div>
+      </div>
+    </el-dialog>
+
+    <!-- 首页企业全景明细弹窗（走访 / 商机 / 合同，关闭仍留在首页） -->
+    <el-dialog
+      v-model="custDialogVisible"
+      width="780px"
+      append-to-body
+      :title="activeCompany ? `🏢 ${activeCompany.customer?.name || activeCompanyName} · 走访 / 商机 / 合同明细` : `🏢 ${activeCompanyName}`"
+    >
+      <div v-if="custLoading" class="text-center text-slate-500 py-8">加载企业明细中...</div>
+      <div v-else-if="activeCompany" class="space-y-4">
+        <div class="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200">
+          地址：{{ activeCompany.customer?.address || "-" }} ｜ 走访 <b>{{ activeCompany.visits?.length || 0 }}</b> 次 ｜ 商机 <b>{{ activeCompany.clues?.length || 0 }}</b> 条 ｜ 合同 <b>{{ activeCompany.contracts?.length || 0 }}</b> 笔（合计 <b class="text-emerald-600">{{ (Number(activeCompany.contractTotal || 0) / 10000).toFixed(2) }} 万元</b>）
+        </div>
+
+        <div>
+          <div class="font-bold text-xs text-slate-800 mb-2">📄 新签合同明细（{{ activeCompany.contracts?.length || 0 }}）</div>
+          <el-table :data="activeCompany.contracts || []" size="small" border max-height="200">
+            <el-table-column prop="contractName" label="合同名称" min-width="200" show-overflow-tooltip />
+            <el-table-column prop="contractAmount" label="金额(元)" width="110" align="right">
+              <template #default="{ row }">{{ Number(row.contractAmount || 0).toLocaleString() }}</template>
+            </el-table-column>
+            <el-table-column prop="archiveDate" label="归档日期" width="105">
+              <template #default="{ row }">{{ String(row.archiveDate || "").slice(0, 10) || "-" }}</template>
+            </el-table-column>
+            <el-table-column prop="manager" label="客户经理" width="90" />
+          </el-table>
+        </div>
+
+        <div>
+          <div class="font-bold text-xs text-slate-800 mb-2">💡 商机线索（{{ activeCompany.clues?.length || 0 }}）</div>
+          <el-table :data="(activeCompany.clues || []).slice(0, 10)" size="small" border max-height="180">
+            <el-table-column prop="clueName" label="线索名称/概要" min-width="200" show-overflow-tooltip />
+            <el-table-column prop="annualizedAmount" label="预计年化(元)" width="110" align="right">
+              <template #default="{ row }">{{ Number(row.annualizedAmount || 0).toLocaleString() }}</template>
+            </el-table-column>
+            <el-table-column prop="clueStatus" label="状态" width="90" />
+            <el-table-column prop="manager" label="创建人" width="85" />
+          </el-table>
+        </div>
+
+        <div>
+          <div class="font-bold text-xs text-slate-800 mb-2">👣 近期走访记录（{{ activeCompany.visits?.length || 0 }}）</div>
+          <el-table :data="(activeCompany.visits || []).slice(0, 10)" size="small" border max-height="180">
+            <el-table-column prop="visitDate" label="日期" width="105">
+              <template #default="{ row }">{{ String(row.visitDate || row.visitTime || "").slice(0, 10) || "-" }}</template>
+            </el-table-column>
+            <el-table-column prop="manager" label="走访人" width="85" />
+            <el-table-column prop="visitType" label="走访类型" width="100" />
+            <el-table-column prop="visitContent" label="走访内容" min-width="200" show-overflow-tooltip />
+          </el-table>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-defineOptions({ name: "Dashboard", inheritAttrs: false });
-
-import { dayjs } from "element-plus";
 import { ref } from "vue";
-import LogAPI from "@/api/system/log";
-import UserAPI from "@/api/system/user";
-import type { VisitOverviewDetail, VisitTrendDetail } from "@/api/system/log";
-import { useUserStore } from "@/stores/user";
-import { useSettingsStore } from "@/stores/settings";
-import { formatGrowthRate } from "@/utils";
-import { useTransition } from "@vueuse/core";
-import {
-  User,
-  Avatar,
-  Monitor,
-  ArrowUpBold,
-  ArrowDownBold,
-  Clock,
-  CircleCheck,
-  Document,
-  VideoPlay,
-} from "@element-plus/icons-vue";
-import { useOnlineUserCount } from "./composables/useOnlineUserCount";
+import { useRouter } from "vue-router";
+import { ManagerAPI } from "@/api/manager";
+import { ProfileAPI } from "@/api/profile";
 
-const userStore = useUserStore();
-const settingsStore = useSettingsStore();
-const { onlineUserCount, isConnected, presence } = useOnlineUserCount();
+defineOptions({ name: "Dashboard" });
 
-const hours = new Date().getHours();
-const greetings = computed(() => {
-  const n = userStore.userInfo.nickname;
-  if (hours >= 6 && hours < 8) return `早安，${n}`;
-  if (hours >= 8 && hours < 12) return `上午好，${n}`;
-  if (hours >= 12 && hours < 18) return `下午好，${n}`;
-  if (hours >= 18 && hours < 24) return `晚上好，${n}`;
-  return `夜深了，${n}`;
-});
+const router = useRouter();
+const mgrDimNames = ["勤奋度", "客户广度", "大客深耕", "商机产出", "协同协作", "计划走访"];
+const mgrDialogVisible = ref(false);
+const mgrLoading = ref(false);
+const activeManager = ref<any>(null);
+let cachedPeople: any[] | null = null;
 
-const currentDateStr = computed(() => {
-  const d = new Date();
-  const w = ["日", "一", "二", "三", "四", "五", "六"];
-  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 星期${w[d.getDay()]}`;
-});
+async function openManagerDialog(name: string) {
+  mgrDialogVisible.value = true;
+  if (!cachedPeople) {
+    mgrLoading.value = true;
+    try {
+      const res = await ManagerAPI.getWechatRpaPortrait();
+      cachedPeople = res?.people || [];
+    } catch {
+      cachedPeople = [];
+    } finally {
+      mgrLoading.value = false;
+    }
+  }
+  activeManager.value = (cachedPeople || []).find((p) => p.name === name) || null;
+}
 
-interface TodoItem {
-  id: number;
+const custDialogVisible = ref(false);
+const custLoading = ref(false);
+const activeCompanyName = ref("");
+const activeCompany = ref<any>(null);
+
+async function openCompanyDialog(customerName: string) {
+  activeCompanyName.value = customerName;
+  custDialogVisible.value = true;
+  custLoading.value = true;
+  activeCompany.value = null;
+  try {
+    activeCompany.value = await ProfileAPI.getCustomerDetail(customerName);
+  } catch {
+    activeCompany.value = { customer: { name: customerName }, contracts: [], clues: [], visits: [], contractTotal: 0 };
+  } finally {
+    custLoading.value = false;
+  }
+}
+
+interface EntryModule {
+  path: string;
+  icon: string;
   title: string;
-  tag: string;
-  time: string;
-  done: boolean;
+  desc: string;
+  /** 是否跨两列铺满整行 */
+  wide?: boolean;
+  /** 卡片内展示的清单标签 */
+  tags?: string[];
 }
 
-const todoItems: TodoItem[] = [
+const modules: EntryModule[] = [
   {
-    id: 1,
-    title: "审批：张三提交的请假申请",
-    tag: "审批",
-    time: "10分钟前",
-    done: false,
-  },
-  {
-    id: 2,
-    title: "审核：新用户注册信息核实",
-    tag: "审核",
-    time: "30分钟前",
-    done: false,
-  },
-  {
-    id: 3,
-    title: "发布：系统维护通知公告",
-    tag: "通知",
-    time: "1小时前",
-    done: false,
-  },
-  {
-    id: 4,
-    title: "处理：工单 #TSK-20240509",
-    tag: "工单",
-    time: "2小时前",
-    done: false,
-  },
-  {
-    id: 5,
-    title: "更新：用户角色权限配置",
-    tag: "配置",
-    time: "昨天 15:30",
-    done: true,
-  },
-];
-
-interface Activity {
-  id: number;
-  content: string;
-  time: string;
-}
-
-const activities: Activity[] = [
-  { id: 1, content: "管理员 admin 登录系统", time: "3分钟前" },
-  { id: 2, content: "新增用户李四，角色为普通用户", time: "25分钟前" },
-  { id: 3, content: "系统配置项「登录策略」已更新", time: "1小时前" },
-  { id: 4, content: "数据库自动备份任务执行完成", time: "3小时前" },
-  { id: 5, content: "角色权限批量修改：运营组新增导出权限", time: "昨天 16:42" },
-  { id: 6, content: "SSL 证书已自动续期", time: "昨天 09:15" },
-];
-
-const todoOverviewItems = [
-  { label: "审批", value: "2", percent: 40 },
-  { label: "审核", value: "1", percent: 20 },
-  { label: "通知", value: "1", percent: 20 },
-  { label: "工单", value: "1", percent: 20 },
-];
-
-const todoSummaryItems = [
-  { label: "今日新增", value: "3" },
-  { label: "即将超时", value: "1" },
-  { label: "今日完成", value: "1" },
-];
-
-const visitOverviewData = ref<VisitOverviewDetail>({
-  todayUvCount: 0,
-  uvGrowthRate: 0,
-  totalUvCount: 0,
-  todayPvCount: 0,
-  pvGrowthRate: 0,
-  totalPvCount: 0,
-});
-
-const uvGrowthText = computed(() => {
-  const r = visitOverviewData.value.uvGrowthRate;
-  return r == null ? "--" : formatGrowthRate(r);
-});
-const pvGrowthText = computed(() => {
-  const r = visitOverviewData.value.pvGrowthRate;
-  return r == null ? "--" : formatGrowthRate(r);
-});
-const uvIsUp = computed(() => (visitOverviewData.value.uvGrowthRate || 0) > 0);
-const pvIsUp = computed(() => (visitOverviewData.value.pvGrowthRate || 0) > 0);
-/** 千分位格式化，空值显示占位符 */
-const fmt = (n?: number | null) => (n == null ? "--" : n.toLocaleString("en-US"));
-
-// 用户统计：总数取接口真实数据，无权限时降级为占位符
-const userStats = ref<{ users: number } | null>(null);
-function fetchUserStats() {
-  UserAPI.getPage({ pageNum: 1, pageSize: 1 })
-    .then((all) => {
-      userStats.value = { users: all.total ?? 0 };
-    })
-    .catch(() => {
-      userStats.value = null;
-    });
-}
-
-const tUv = useTransition(
-  computed(() => visitOverviewData.value.todayUvCount),
-  {
-    duration: 800,
-    transition: [0.25, 0.1, 0.25, 1.0],
-  },
-);
-const tPv = useTransition(
-  computed(() => visitOverviewData.value.todayPvCount),
-  {
-    duration: 800,
-    transition: [0.25, 0.1, 0.25, 1.0],
-  },
-);
-const displayTransitionUvCount = computed(() => Math.round(Number(tUv.value)));
-const displayTransitionPvCount = computed(() => Math.round(Number(tPv.value)));
-
-const visitTrendDateRange = ref(7);
-const visitTrendRangeOptions = [
-  { label: "近7天", value: 7 },
-  { label: "近30天", value: 30 },
-];
-const visitTrendData = ref<VisitTrendDetail>();
-const visitTrendChartOptions = ref({});
-
-/**
- * 读取 CSS 变量，取不到时用兜底值
- */
-function getCssVar(name: string, fallback: string) {
-  if (typeof window === "undefined") return fallback;
-
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-}
-
-/**
- * 给颜色加上透明度
- */
-function colorWithAlpha(color: string, alpha: number) {
-  const value = color.trim();
-
-  if (value.startsWith("#")) {
-    const hex =
-      value.length === 4
-        ? `#${value[1]}${value[1]}${value[2]}${value[2]}${value[3]}${value[3]}`
-        : value;
-    const rgb = Number.parseInt(hex.slice(1), 16);
-    const r = (rgb >> 16) & 255;
-    const g = (rgb >> 8) & 255;
-    const b = rgb & 255;
-
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-  }
-
-  const parts = value.match(/\d+(\.\d+)?/g);
-  if (parts && parts.length >= 3) {
-    return `rgba(${parts[0]}, ${parts[1]}, ${parts[2]}, ${alpha})`;
-  }
-
-  return value;
-}
-
-/**
- * 拉取访问概览数据
- */
-function fetchVisitOverviewData() {
-  LogAPI.getVisitOverview().then((d) => {
-    visitOverviewData.value = d;
-  });
-}
-
-/**
- * 拉取访问趋势数据
- */
-function fetchVisitTrendData() {
-  const s = dayjs()
-    .subtract(visitTrendDateRange.value - 1, "day")
-    .toDate();
-  LogAPI.getVisitTrend({
-    startDate: dayjs(s).format("YYYY-MM-DD"),
-    endDate: dayjs(new Date()).format("YYYY-MM-DD"),
-  }).then((d) => {
-    visitTrendData.value = d;
-    updateVisitTrendChartOptions(d);
-  });
-}
-
-/**
- * 更新访问趋势图表配置
- */
-function updateVisitTrendChartOptions(d: VisitTrendDetail) {
-  const primary = getCssVar("--chart-1", "#165dff");
-  const second = getCssVar("--chart-2", "#14c9c9");
-  const textSecondary = getCssVar("--el-text-color-secondary", "#909399");
-  const borderLighter = getCssVar("--el-border-color-lighter", "#ebeef5");
-  const gridLine = colorWithAlpha(borderLighter, 0.72);
-
-  visitTrendChartOptions.value = {
-    tooltip: {
-      trigger: "axis",
-      borderWidth: 0,
-      padding: [8, 12],
-      extraCssText: "box-shadow: var(--el-box-shadow-light); border-radius: 6px;",
-    },
-    legend: {
-      data: ["浏览量", "访客量"],
-      bottom: 0,
-      textStyle: { fontSize: 12, color: textSecondary },
-      itemWidth: 10,
-      itemHeight: 8,
-      itemGap: 24,
-    },
-    grid: { left: "0%", right: "3%", bottom: "14%", top: "5%", containLabel: true },
-    xAxis: {
-      type: "category",
-      data: d.dates,
-      axisTick: { show: false },
-      axisLine: { lineStyle: { color: colorWithAlpha(borderLighter, 0.82) } },
-      axisLabel: { fontSize: 11, color: textSecondary },
-      splitLine: { show: false },
-    },
-    yAxis: {
-      type: "value",
-      axisLine: { show: false },
-      axisTick: { show: false },
-      splitLine: { lineStyle: { type: "dashed", color: gridLine, width: 1 } },
-      axisLabel: { fontSize: 11, color: textSecondary },
-    },
-    series: [
-      {
-        name: "浏览量",
-        type: "line",
-        data: d.pvList,
-        smooth: true,
-        symbol: "circle",
-        symbolSize: 5,
-        showSymbol: false,
-        lineStyle: { color: primary, width: 2.2 },
-        itemStyle: { color: primary },
-        areaStyle: {
-          opacity: 1,
-          color: {
-            type: "linear",
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: colorWithAlpha(primary, 0.18) },
-              { offset: 0.52, color: colorWithAlpha(primary, 0.08) },
-              { offset: 1, color: colorWithAlpha(primary, 0.01) },
-            ],
-          },
-        },
-      },
-      {
-        name: "访客量",
-        type: "line",
-        data: d.uvList,
-        smooth: true,
-        symbol: "circle",
-        symbolSize: 5,
-        showSymbol: false,
-        lineStyle: { color: colorWithAlpha(second, 0.9), width: 1.8, opacity: 0.86 },
-        itemStyle: { color: second },
-        areaStyle: {
-          color: {
-            type: "linear",
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: colorWithAlpha(second, 0.08) },
-              { offset: 1, color: colorWithAlpha(second, 0) },
-            ],
-          },
-        },
-      },
+    path: "/aolong/space",
+    icon: "🔍",
+    title: "找空间",
+    desc: "钱塘目标客户清单标签（15 个）",
+    wide: true,
+    tags: [
+      "1. 双线超阈值",
+      "2. 8月存量专线用户CP协同上门-CCPM派单",
+      "3. 钱塘电路光改清单",
+      "4. 8月普宽超流量",
+      "5. 5年及以上专线双网渗透",
+      "6. 火情AI目标客户",
+      "7. 高套客情维系（可提值、新增挖掘）",
+      "8. 客户关键人攻坚",
+      "9. 数改清单+行业承包收入为0",
+      "10. 党建下沉5.0专家走访大客户",
+      "11. 中层挂钩走访",
+      "12. 高价值互专分层分级走访目标客户",
+      "13. 钱塘环境危废清单",
+      "14. 工矿领域清单",
+      "15. “园中园”“厂中厂”",
     ],
-  };
-}
-
-watch(
-  () => visitTrendDateRange.value,
-  () => fetchVisitTrendData(),
-  { immediate: true },
-);
-
-watch(
-  () => [settingsStore.resolvedTheme, settingsStore.themeColors],
-  () => {
-    if (!visitTrendData.value) return;
-
-    requestAnimationFrame(() => {
-      if (visitTrendData.value) updateVisitTrendChartOptions(visitTrendData.value);
-    });
   },
-  { deep: true },
-);
-onMounted(() => {
-  fetchVisitOverviewData();
-  fetchUserStats();
-});
+  {
+    path: "/aolong/funnel",
+    icon: "🔻",
+    title: "销售漏斗",
+    desc: "走访数量、商机数量、走访热力图、走访时刻表、走访类型分布",
+  },
+  {
+    path: "/aolong/touchpoint",
+    icon: "📈",
+    title: "触点效能",
+    desc: "到月、到周、到人的产能趋势与产品结构",
+  },
+  {
+    path: "/aolong/revenue",
+    icon: "💰",
+    title: "三级收入",
+    desc: "支局级、包区级、客户级收入穿透",
+  },
+  {
+    path: "/aolong/portrait",
+    icon: "🧭",
+    title: "画像对标",
+    desc: "五星支局画像、三维客户经理画像、风格聚类与标杆预警",
+  },
+];
+
+const benchmarkPeople = [
+  {
+    name: "刘平平",
+    branch: "钱塘下沙政企支局",
+    badge: "综合第 1 · 84.4分",
+    highlight: "政企积分 53,009.6（全区第 1），走访 268 次、有效线索 52 条，四象限双高标杆核心代表。",
+  },
+  {
+    name: "李红燕",
+    branch: "钱塘江东西区政企支局",
+    badge: "近期签约 573.7万",
+    highlight: "9月以来新签合同 8 笔合计 573.7 万（含 11 月同上科技 500 万天翼云大单），政企积分 30,235.3。",
+  },
+  {
+    name: "倪熠超",
+    branch: "钱塘白杨政企支局",
+    badge: "综合第 2 · 81.8分",
+    highlight: "有效线索 87 条领跑全区，近期新签 4 笔 44.4 万（含云主机标杆项目），商机转化力突出。",
+  },
+];
+
+const benchmarkCases = [
+  {
+    title: "金卡智能综合信息服务合同",
+    customerName: "金卡智能集团股份有限公司",
+    amount: "4,263万 + 1,450万",
+    meta: "李爱迪 · 钱塘下沙大企业二支局 ｜ 龙头制造业大客深度绑定的年度标杆大单",
+  },
+  {
+    title: "浙江湃启科技天翼云息壤智算 & 云主机",
+    customerName: "浙江湃启科技有限公司",
+    amount: "800万 + 770.9万",
+    meta: "孙磊 · 钱塘下沙大企业一支局 ｜ 算力平台与云底座一体化交付标杆",
+  },
+  {
+    title: "钱塘区政府办政务云及云安全服务租赁",
+    customerName: "杭州市钱塘区人民政府办公室(杭州市钱塘区数据资源管理局)",
+    amount: "500万（10月归档）",
+    meta: "钱帆 · 钱塘江东政务支局 ｜ 政务云核心续扩标杆项目",
+  },
+];
 </script>
 
-<style lang="scss" scoped>
-// Tokens
-$gap: 16px;
-$pad: var(--page-padding);
-%card {
-  overflow: hidden;
-  background: var(--content-bg);
-  border: 1px solid var(--card-border);
-  border-radius: var(--card-radius);
-  box-shadow: var(--card-shadow);
+<style scoped>
+.aolong-entry {
+  padding: 24px;
+  min-height: calc(100vh - 84px);
+  background: #f5f7fa;
+  color: #1e293b;
 }
 
-// Page
-.dash {
-  display: flex;
-  flex-direction: column;
-  gap: $gap;
-  padding: $pad;
-  background: var(--page-bg);
-
-  // 入场节奏：区块与统计卡依次浮现
-  > section {
-    animation: dash-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-
-    &:nth-child(2) {
-      animation-delay: 0.06s;
-    }
-
-    &:nth-child(3) {
-      animation-delay: 0.12s;
-    }
-
-    &:nth-child(4) {
-      animation-delay: 0.18s;
-    }
-  }
+.aolong-hero {
+  background: linear-gradient(135deg, #1e40af 0%, #2563eb 60%, #3b82f6 100%);
+  border-radius: 16px;
+  padding: 32px 36px;
+  margin-bottom: 24px;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.18);
 }
 
-@keyframes dash-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
+.aolong-hero h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: #ffffff;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .dash > section {
-    animation: none;
-  }
+.aolong-hero p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: #dbeafe;
+  letter-spacing: 1px;
 }
 
-// Header
-.dash-header {
-  &__card {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 18px;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 96px;
-    padding: 24px 28px;
-    background:
-      radial-gradient(
-        560px 220px at 88% -60%,
-        color-mix(in srgb, var(--el-color-primary) 12%, transparent),
-        transparent 70%
-      ),
-      radial-gradient(
-        420px 180px at 4% 140%,
-        color-mix(in srgb, var(--chart-2) 10%, transparent),
-        transparent 72%
-      ),
-      var(--content-bg);
-
-    // 细网格纹理：向右上晕染处淡出
-    &::before {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      content: "";
-      background-image:
-        linear-gradient(
-          to right,
-          color-mix(in srgb, var(--el-color-primary) 7%, transparent) 1px,
-          transparent 1px
-        ),
-        linear-gradient(
-          to bottom,
-          color-mix(in srgb, var(--el-color-primary) 7%, transparent) 1px,
-          transparent 1px
-        );
-      background-size: 28px 28px;
-      mask-image: radial-gradient(420px 160px at 85% 0%, #000 0%, transparent 75%);
-    }
-  }
-
-  &__start {
-    position: relative;
-    display: flex;
-    flex: 1;
-    gap: 12px;
-    align-items: center;
-    min-width: 260px;
-  }
-
-  &__text {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  &__greeting {
-    margin: 0;
-    font-size: 24px;
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--el-text-color-primary);
-    letter-spacing: -0.015em;
-  }
-
-  &__date {
-    margin: 0;
-    font-size: var(--font-size-secondary);
-    color: var(--el-text-color-secondary);
-  }
-
-  &__end {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-    justify-content: flex-end;
-  }
-}
-
-.dash-avatar {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  overflow: hidden;
-  color: var(--el-color-primary);
-  background: color-mix(in srgb, var(--el-color-primary) 14%, var(--content-bg));
-  border: 1px solid color-mix(in srgb, var(--el-color-primary) 18%, transparent);
-  border-radius: 50%;
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-
-// Quick links
-.quick-link {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  justify-content: center;
-  height: 32px;
-  padding: 0 14px;
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-  text-decoration: none;
-  background: transparent;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-pill);
-  transition:
-    color 0.15s,
-    background-color 0.15s,
-    border-color 0.15s,
-    transform 0.15s;
-
-  .el-icon,
-  [class^="i-svg:"] {
-    width: 15px;
-    height: 15px;
-    font-size: 15px;
-    color: currentcolor;
-  }
-
-  &:hover {
-    color: var(--el-color-primary);
-    background: color-mix(in srgb, var(--el-color-primary) 6%, transparent);
-    border-color: color-mix(in srgb, var(--el-color-primary) 35%, transparent);
-    transform: translateY(-1px);
-  }
-}
-
-// Stat cards：图标 + 指标 + 状态，单行结构
-.stat-grid {
+.aolong-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: $gap;
-}
-
-.stat-card {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  min-height: 76px;
-  padding: 16px 18px;
-  @extend %card;
-
-  &__icon {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    color: var(--el-color-primary);
-    background: color-mix(in srgb, var(--el-color-primary) 9%, var(--content-bg));
-    border-radius: 8px;
-  }
-
-  &__body {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  &__label {
-    margin-bottom: 2px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 13px;
-    color: var(--el-text-color-secondary);
-    white-space: nowrap;
-  }
-
-  &__num {
-    font-size: 24px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.15;
-    color: var(--el-text-color-regular);
-  }
-
-  &__badge {
-    flex-shrink: 0;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--el-text-color-secondary);
-
-    &--on {
-      color: var(--el-color-success);
-    }
-
-    &--off {
-      color: var(--el-text-color-secondary);
-    }
-  }
-
-  &__trend {
-    display: inline-flex;
-    flex-shrink: 0;
-    gap: 3px;
-    align-items: center;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--el-text-color-secondary);
-
-    &--success {
-      color: var(--el-color-success);
-    }
-
-    &--danger {
-      color: var(--el-color-danger);
-    }
-  }
-}
-
-// Generic card
-.card {
-  display: flex;
-  flex-direction: column;
-  @extend %card;
-
-  &__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 52px;
-    padding: 14px 20px;
-    border-bottom: 1px solid var(--card-border);
-  }
-
-  &__title {
-    margin: 0;
-    font-size: var(--font-size-card-title);
-    font-weight: 600;
-    color: var(--el-text-color-primary);
-  }
-
-  &__count {
-    font-size: 12px;
-    color: var(--el-text-color-secondary);
-  }
-
-  &__body {
-    padding: 18px 20px 20px;
-
-    &--chart {
-      padding: 14px 20px 16px;
-    }
-
-    &--scroll {
-      flex: 1;
-      padding: 0;
-      overflow-y: auto;
-    }
-  }
-}
-
-.dash-header__card {
-  flex-direction: row;
-}
-
-// Chart & bottom grids
-.dash-chart {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(280px, 1fr);
-  gap: $gap;
-}
-
-.dash-chart__trend,
-.dash-chart__overview {
-  min-width: 0;
-}
-
-.overview-card {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
-  min-height: 0;
-}
-
-.overview-bars {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 142px;
-  padding: 0;
-
-  &__item {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-  }
-
-  &__meta {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    justify-content: space-between;
-    min-width: 0;
-  }
-
-  &__label,
-  &__value {
-    font-size: 12px;
-    color: var(--el-text-color-secondary);
-  }
-
-  &__value {
-    flex-shrink: 0;
-    text-align: right;
-  }
-
-  &__label {
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-    min-width: 0;
-  }
-
-  &__track {
-    height: 5px;
-    overflow: hidden;
-    background: color-mix(in srgb, var(--el-color-primary) 10%, var(--el-fill-color-light));
-    border-radius: 999px;
-  }
-
-  &__bar {
-    display: block;
-    width: var(--overview-percent);
-    height: 100%;
-    background: linear-gradient(90deg, var(--el-color-primary), var(--el-color-primary-light-3));
-    border-radius: inherit;
-  }
-}
-
-.overview-summary {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
-  border-top: 1px solid var(--border-color);
-  border-bottom: 1px solid var(--border-color);
-
-  &__item {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-width: 0;
-    min-height: 56px;
-    padding: 8px 12px;
-
-    &:first-child {
-      padding-left: 0;
-    }
-
-    &:last-child {
-      padding-right: 0;
-    }
-
-    & + & {
-      border-left: 1px solid var(--border-color);
-    }
-
-    &:nth-child(2) .overview-summary__value {
-      color: var(--el-color-warning);
-    }
-
-    &:nth-child(3) .overview-summary__value {
-      color: var(--el-color-success);
-    }
-  }
-
-  &__label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 12px;
-    color: var(--el-text-color-secondary);
-    white-space: nowrap;
-  }
-
-  &__value {
-    flex-shrink: 0;
-    margin-top: 4px;
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 1.1;
-    color: var(--el-color-primary);
-  }
-}
-
-.dash-bottom {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: $gap;
-}
-
-// Todo rows
-.todo-row {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 11px 0;
-
-  & + & {
-    border-top: 1px solid var(--el-border-color-lighter);
-  }
-
-  &--done {
-    .todo-row__title {
-      color: var(--el-text-color-placeholder);
-      text-decoration: line-through;
-    }
-  }
-
-  &__icon--pending {
-    flex-shrink: 0;
-    color: var(--el-color-primary);
-  }
-  &__icon--done {
-    flex-shrink: 0;
-    color: var(--el-color-success);
-  }
-
-  &__title {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 13px;
-    color: var(--el-text-color-regular);
-    white-space: nowrap;
-  }
-
-  &__tag {
-    flex-shrink: 0;
-    padding: 1px 8px;
-    font-size: 11px;
-    line-height: 18px;
-    color: var(--el-text-color-secondary);
-    background: var(--el-fill-color-light);
-    border-radius: var(--radius-pill);
-  }
-
-  &__time {
-    flex-shrink: 0;
-    font-size: 12px;
-    color: var(--el-text-color-secondary);
-  }
-}
-
-// Activity feed
-.feed {
-  display: flex;
-  flex-direction: column;
-  padding: 10px 20px 16px;
-
-  &__item {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: baseline;
-    padding: 10px 0 10px 16px;
-
-    &::before {
-      position: absolute;
-      top: 22px;
-      bottom: -4px;
-      left: 3px;
-      width: 1px;
-      content: "";
-      background: var(--el-border-color-lighter);
-    }
-
-    &:last-child::before {
-      display: none;
-    }
-  }
-
-  &__dot {
-    position: absolute;
-    top: 12px;
-    left: 0;
-    width: 7px;
-    height: 7px;
-    background: var(--el-color-primary);
-    border: 2px solid var(--el-color-primary-light-8);
-    border-radius: 50%;
-  }
-
-  &__text {
-    flex: 1;
-    min-width: 0;
-    font-size: 13px;
-    line-height: 1.4;
-    color: var(--el-text-color-regular);
-  }
-
-  &__time {
-    flex-shrink: 0;
-    font-size: 12px;
-    color: var(--el-text-color-secondary);
-  }
-}
-
-// Responsive
-@media (max-width: 1200px) {
-  .stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .dash-header__card {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .dash-header__end {
-    justify-content: flex-start;
-  }
-}
-
-@media (max-width: 992px) {
-  .dash-chart {
-    grid-template-columns: 1fr;
-  }
-
-  .dash-bottom {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 768px) {
-  .dash {
-    gap: 12px;
-    padding: 12px;
-  }
-
-  .stat-grid {
+  .aolong-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.aolong-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 24px 22px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  min-height: 168px;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.aolong-card:hover {
+  transform: translateY(-4px);
+  border-color: #bfdbfe;
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.16);
+}
+
+/* 最后一行单张卡片跨两列，与上方两张卡片左右对齐 */
+.aolong-card-wide {
+  grid-column: 1 / -1;
+}
+
+.aolong-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 2px;
+}
+
+.aolong-tag {
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #dbeafe;
+}
+
+.aolong-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.aolong-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.aolong-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1e3a8a;
+}
+
+.aolong-desc {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #64748b;
+}
+
+.aolong-enter {
+  margin-top: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2563eb;
+}
+
+.bench-section {
+  margin-top: 24px;
+}
+
+.bench-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.bench-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1e3a8a;
+}
+
+.bench-sub {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.bench-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 900px) {
+  .bench-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bench-panel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.bench-panel-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 16px;
+}
+
+.bench-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: #2563eb;
+  cursor: pointer;
+}
+
+.bench-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+}
+
+.bench-item {
+  padding: 16px 18px;
+  min-height: 84px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.bench-item:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+
+.bench-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.bench-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.bench-name small {
+  font-weight: 400;
+  color: #64748b;
+}
+
+.bench-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  white-space: nowrap;
+}
+
+.bench-amt {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1d4ed8;
+  white-space: nowrap;
+}
+
+.bench-item-desc {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #475569;
 }
 </style>

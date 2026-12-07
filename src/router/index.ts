@@ -81,6 +81,37 @@ export const constantRoutes: RouteRecordRaw[] = [
           keepAlive: !import.meta.env.DEV,
         },
       },
+      // 澳龙四个模块页：菜单由「钱塘版澳龙」目录（菜单表）驱动，静态路由仅保证直达可用，故不在侧边栏重复展示
+      {
+        path: "aolong/funnel",
+        component: () => import("@/views/dashboard/funnel/index.vue"),
+        name: "AoLongFunnel",
+        meta: { title: "销售漏斗", icon: "filter", hidden: true },
+      },
+      {
+        path: "aolong/touchpoint",
+        component: () => import("@/views/dashboard/touchpoint/index.vue"),
+        name: "AoLongTouchpoint",
+        meta: { title: "触点效能", icon: "chart", hidden: true },
+      },
+      {
+        path: "aolong/revenue",
+        component: () => import("@/views/dashboard/revenue/index.vue"),
+        name: "AoLongRevenue",
+        meta: { title: "三级收入", icon: "money", hidden: true },
+      },
+      {
+        path: "aolong/portrait",
+        component: () => import("@/views/dashboard/portrait/index.vue"),
+        name: "AoLongPortrait",
+        meta: { title: "画像对标", icon: "star", hidden: true },
+      },
+      {
+        path: "aolong/space",
+        component: () => import("@/views/dashboard/space/index.vue"),
+        name: "AoLongSpace",
+        meta: { title: "找空间", icon: "search", hidden: true },
+      },
       {
         path: "401",
         component: () => import("@/views/internal/error/401.vue"),
@@ -114,6 +145,22 @@ export const constantRoutes: RouteRecordRaw[] = [
         name: "RouteExampleEdit",
         component: () => import("@/views/demo/route/navigate/edit.vue"),
         meta: { title: "跳转编辑页", icon: "user", hidden: true },
+      },
+    ],
+  },
+  {
+    path: "/aolong-bot",
+    component: Layout,
+    children: [
+      {
+        path: "",
+        component: () => import("@/views/dashboard/components/AolongBot.vue"),
+        name: "AolongBotPage",
+        meta: {
+          title: "澳龙机器人",
+          icon: "el-icon-ChatDotRound",
+          keepAlive: !import.meta.env.DEV,
+        },
       },
     ],
   },

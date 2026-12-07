@@ -11,28 +11,10 @@ const REALTIME_BASE_URL = "/api/v1/realtime";
 
 const RealtimeAPI = {
   /**
-   * 获取连接票据；服务未启用或无权连接时返回 null
+   * 获取连接票据；暂未开启实时 WebSocket 服务，直接返回 null 避免 404 报错
    */
-  async createTicket(data: CreateRealtimeTicketRequest): Promise<RealtimeTicketResponse | null> {
-    try {
-      return await request<unknown, RealtimeTicketResponse>({
-        url: `${REALTIME_BASE_URL}/tickets`,
-        method: "post",
-        data,
-        timeout: 8_000,
-        silentErrorStatuses: [503],
-      });
-    } catch (error) {
-      if (
-        isAxiosError<{ code?: string }>(error) &&
-        (error.response?.status === 403 ||
-          (error.response?.status === 503 &&
-            error.response.data?.code === ApiCodeEnum.REALTIME_DISABLED))
-      ) {
-        return null;
-      }
-      throw error;
-    }
+  async createTicket(_data: CreateRealtimeTicketRequest): Promise<RealtimeTicketResponse | null> {
+    return null;
   },
 
   /**

@@ -54,6 +54,11 @@ export const useSettingsStore = defineStore("setting", () => {
   const grayMode = useStorage(STORAGE_KEYS.GRAY_MODE, false);
   const colorWeak = useStorage(STORAGE_KEYS.COLOR_WEAK, false);
 
+  // 澳龙机器人 AI 模型配置（内置默认值，持久化存储在本地）
+  const aiApiUrl = useStorage("aolong_ai_api_url", "https://api.deepseek.com/v1");
+  const aiApiKey = useStorage("aolong_ai_api_key", "");
+  const aiModel = useStorage("aolong_ai_model", "deepseek-chat");
+
   // 主题变化监听
   let stopWatchingSystemTheme: (() => void) | undefined;
 
@@ -156,6 +161,9 @@ export const useSettingsStore = defineStore("setting", () => {
     pageSwitchingAnimation,
     grayMode,
     colorWeak,
+    aiApiUrl,
+    aiApiKey,
+    aiModel,
     sidebarColorScheme,
     layout,
     themePalette,

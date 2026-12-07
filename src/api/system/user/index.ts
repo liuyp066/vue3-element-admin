@@ -17,34 +17,74 @@ const USER_BASE_URL = "/api/v1/users";
 
 const UserAPI = {
   /**
-   * 获取当前用户资料、角色与权限
+   * 获取当前用户资料、角色与权限（映射 NestJS /users/me 响应）
    */
-  getInfo() {
-    return request<unknown, UserInfo>({
+  async getInfo(): Promise<UserInfo> {
+    const res = await request<unknown, any>({
       url: `${USER_BASE_URL}/me`,
       method: "get",
     });
+    const fullName = [res.firstName, res.lastName].filter(Boolean).join(" ").trim();
+    return {
+      userId: res.id,
+      username: res.email,
+      nickname: fullName || res.email,
+      avatar: "",
+      roles: res.roles ?? [],
+      perms: res.permissions ?? [],
+    };
   },
 
   /**
-   * 获取用户分页列表
+   * 获取用户分页列表（适配 NestJS /users 数组响应）
    */
-  getPage(queryParams: UserQuery) {
-    return request<unknown, PageResult<UserItem>>({
+  async getPage(queryParams: UserQuery): Promise<PageResult<UserItem>> {
+    const res = await request<unknown, any[]>({
       url: USER_BASE_URL,
       method: "get",
-      params: queryParams,
     });
+    let list = (res || []).map((u) => {
+      const fullName = [u.firstName, u.lastName].filter(Boolean).join(" ").trim();
+      return {
+        id: u.id,
+        username: u.email,
+        nickname: fullName || u.email,
+        gender: 1,
+        deptName: "总行/政企中心",
+        roleNames: (u.roles || []).join(", "),
+        mobile: "-",
+        email: u.email,
+        status: u.isActive ? 1 : 0,
+        createTime: u.createdAt,
+      } as UserItem;
+    });
+    if (queryParams?.keywords) {
+      const kw = queryParams.keywords.toLowerCase();
+      list = list.filter(
+        (u) =>
+          (u.username || "").toLowerCase().includes(kw) ||
+          (u.nickname || "").toLowerCase().includes(kw),
+      );
+    }
+    return { list, total: list.length };
   },
 
   /**
    * 获取用户表单详情
    */
-  getFormData(userId: string) {
-    return request<unknown, UserForm>({
-      url: `${USER_BASE_URL}/${userId}/form`,
+  async getFormData(userId: string): Promise<UserForm> {
+    const u = await request<unknown, any>({
+      url: `${USER_BASE_URL}/${userId}`,
       method: "get",
     });
+    return {
+      id: u.id,
+      username: u.email,
+      nickname: [u.firstName, u.lastName].filter(Boolean).join(" ").trim() || u.email,
+      email: u.email,
+      status: u.isActive ? 1 : 0,
+      roleIds: [],
+    } as UserForm;
   },
 
   /**

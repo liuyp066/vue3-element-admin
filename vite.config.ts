@@ -49,7 +49,7 @@ export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
         [env.VITE_API_BASE]: {
           changeOrigin: true,
           target: proxyTarget,
-          rewrite: (path: string) => path.slice(env.VITE_API_BASE.length),
+          rewrite: (path: string) => path.replace(new RegExp(`^${env.VITE_API_BASE}(/api/v1)?`), ""),
         },
         // 通知中心 WebSocket，单独代理以转发握手请求
         "/api/v1/realtime/ws": {

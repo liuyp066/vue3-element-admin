@@ -7,54 +7,16 @@
 
     <div class="login-layout">
       <div class="login-brand">
-        <div class="login-brand__header">
-          <el-image :src="logo" class="login-brand__logo" />
-          <div class="login-brand__identity">
-            <span class="login-brand__name">{{ appConfig.title }}</span>
-            <span class="login-brand__version">v{{ appConfig.version }}</span>
-          </div>
-        </div>
-
-        <div class="login-brand__hero">
-          <el-tag class="login-brand__tag" type="primary" effect="plain" round>
-            <span class="login-brand__tag-dot" />
-            Enterprise Ready
-          </el-tag>
-          <h1 class="login-brand__title">开箱即用的企业级中后台解决方案</h1>
-          <div class="login-brand__features">
-            <div class="login-brand__feature">
-              <span class="login-brand__feature-mark">
-                <span class="login-brand__feature-icon i-svg:security" />
-              </span>
-              <span class="login-brand__feature-text">安全可靠</span>
-            </div>
-            <div class="login-brand__feature">
-              <span class="login-brand__feature-mark">
-                <el-icon class="login-brand__feature-icon"><Clock /></el-icon>
-              </span>
-              <span class="login-brand__feature-text">高效稳定</span>
-            </div>
-            <div class="login-brand__feature">
-              <span class="login-brand__feature-mark">
-                <span class="login-brand__feature-icon i-svg:flexible" />
-              </span>
-              <span class="login-brand__feature-text">灵活扩展</span>
-            </div>
-          </div>
+        <div class="login-brand__brand">
+          <img :src="qiantangLogo" alt="钱塘版澳龙" class="login-brand__emblem-img" />
+          <div class="login-brand__slogan">钱塘版澳龙</div>
         </div>
       </div>
 
       <div class="login-card">
         <div class="login-card__inner">
           <transition name="fade-slide" mode="out-in">
-            <QrCodeLogin
-              v-if="component === 'qrcode'"
-              key="qrcode"
-              class="login-card__form"
-              @switch="component = 'login'"
-            />
-
-            <div v-else-if="component === 'login'" key="login" class="login-card__form">
+            <div v-if="component === 'login'" key="login" class="login-card__form">
               <h2 class="login-card__title">欢迎回来</h2>
               <p class="login-card__desc">请完成身份验证后进入系统</p>
 
@@ -68,7 +30,7 @@
                 <el-form-item prop="username">
                   <el-input
                     v-model.trim="loginFormData.username"
-                    placeholder="用户名"
+                    placeholder="手机号"
                     :prefix-icon="UserIcon"
                     @keyup.enter="handleLoginSubmit"
                   />
@@ -138,41 +100,6 @@
                   登录
                 </el-button>
               </el-form>
-
-              <div class="login-card__demo">
-                <div class="login-card__demo-title">
-                  工作流演示账号 · 密码统一 123456，点击直接填入
-                </div>
-                <div class="flex flex-wrap gap-8px">
-                  <button
-                    v-for="account in demoAccounts"
-                    :key="account.username"
-                    type="button"
-                    class="login-card__demo-chip"
-                    @click="fillDemoAccount(account)"
-                  >
-                    {{ account.label }}
-                  </button>
-                </div>
-              </div>
-
-              <div class="login-card__alt">
-                <div class="login-card__alt-divider">其他登录方式</div>
-                <div class="flex gap-12px">
-                  <button class="login-card__alt-btn" @click="component = 'qrcode'">
-                    <span class="i-svg:scan login-card__alt-icon" />
-                    扫码登录
-                  </button>
-                  <button
-                    v-if="appConfig.oidcEnabled"
-                    class="login-card__alt-btn"
-                    @click="startOidcLogin"
-                  >
-                    <span class="i-svg:security login-card__alt-icon" />
-                    统一认证
-                  </button>
-                </div>
-              </div>
             </div>
 
             <ResetPwd
@@ -183,8 +110,6 @@
             />
           </transition>
         </div>
-
-        <div class="login-footer">Copyright © 2021-2026 youlai.tech</div>
       </div>
     </div>
   </div>
@@ -193,21 +118,19 @@
 <script setup lang="ts">
 defineOptions({ name: "LoginPage", inheritAttrs: false });
 
-import { Clock, Lock, Loading, Refresh, User } from "@element-plus/icons-vue";
+import { Lock, Loading, Refresh, User } from "@element-plus/icons-vue";
 import type { FormInstance, InputInstance } from "element-plus";
-import AuthAPI, { OIDC_AUTHORIZATION_URL } from "@/api/auth";
+import AuthAPI from "@/api/auth";
 import type { LoginRequest } from "@/api/auth";
 import router from "@/router";
 import { useUserStore } from "@/stores";
 import { AuthStorage } from "@/utils/auth";
-import { appConfig } from "@/settings";
 import ResetPwd from "./components/ResetPwd.vue";
-import QrCodeLogin from "./components/QrCodeLogin.vue";
-import logo from "@/assets/images/logo.png";
+import qiantangLogo from "@/assets/images/qiantang-logo.png";
 
 const userStore = useUserStore();
 const route = useRoute();
-const component = ref<"login" | "resetPwd" | "qrcode">("login");
+const component = ref<"login" | "resetPwd">("login");
 
 const loginFormRef = ref<FormInstance>();
 const loading = ref(false);
@@ -220,40 +143,21 @@ const UserIcon = markRaw(User);
 const LockIcon = markRaw(Lock);
 
 const loginFormData = ref<LoginRequest>({
-  username: "youlai",
-  password: "123456",
-  captchaId: "",
-  captchaCode: "",
+  username: "admin@example.com",
+  password: "Admin123!",
+  captchaId: "local-bypass",
+  captchaCode: "8888",
   rememberMe: AuthStorage.getRememberMe(),
 });
 
 const loginRules = computed(() => ({
-  username: [{ required: true, trigger: "blur", message: "请输入用户名" }],
+  username: [{ required: true, trigger: "blur", message: "请输入手机号或邮箱" }],
   password: [
     { required: true, trigger: "blur", message: "请输入密码" },
     { min: 6, message: "密码不能少于6位", trigger: "blur" },
   ],
   captchaCode: [{ required: true, trigger: "blur", message: "请输入验证码" }],
 }));
-
-// 工作流演示账号，与 workflow.sql 预置数据一致
-const demoAccounts = [
-  { username: "employee", label: "员工·发起" },
-  { username: "dept_manager", label: "部门主管·审批" },
-  { username: "manager", label: "总经理" },
-  { username: "finance", label: "财务" },
-  { username: "clerk", label: "行政" },
-];
-
-/**
- * 填充演示账号
- */
-function fillDemoAccount(account: { username: string }): void {
-  loginFormData.value.username = account.username;
-  loginFormData.value.password = "123456";
-  // 账号密码已填好，直接把焦点交给验证码，减少一次手动点击
-  captchaInputRef.value?.focus();
-}
 
 /**
  * 刷新验证码
@@ -307,13 +211,6 @@ function checkCapsLock(event: KeyboardEvent) {
  */
 function showForm(type: "resetPwd") {
   component.value = type;
-}
-
-/**
- * 跳转认证中心开始 OIDC 登录
- */
-function startOidcLogin() {
-  window.location.href = OIDC_AUTHORIZATION_URL;
 }
 
 onMounted(() => {
@@ -429,6 +326,35 @@ $input-h: 44px;
   &__hero {
     position: relative;
     z-index: 1;
+  }
+
+  &__brand {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 28px;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 32px;
+  }
+
+  &__emblem-img {
+    display: block;
+    width: min(480px, 68%);
+    border-radius: 50%;
+    filter: drop-shadow(0 18px 40px rgba(37, 99, 235, 0.25));
+    animation: login-hero-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  &__slogan {
+    font-size: clamp(32px, 3.4vw, 48px);
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--brand-deep);
+    letter-spacing: 6px;
+    animation: login-hero-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
   }
 
   &__header {
