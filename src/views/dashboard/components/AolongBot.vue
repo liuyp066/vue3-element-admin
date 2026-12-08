@@ -1265,6 +1265,8 @@ function handleSend() {
 }
 
 async function sendQuestion(question: string) {
+  // 每次提问都从数据库读取当前生效的模型配置，后台改完立即生效
+  await settingsStore.loadActiveAiConfig();
   if (!settingsStore.aiApiKey) {
     ElMessageBox.confirm(
       "尚未配置澳龙机器人 API Key，请先前往「系统管理 ➔ 模型配置」填写 API 地址、Key 与模型名称。",

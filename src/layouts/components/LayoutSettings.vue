@@ -5,6 +5,7 @@
     :title="t('settings.project')"
     :before-close="handleCloseDrawer"
     class="settings-drawer"
+    @open="onDrawerOpen"
   >
     <div class="layout-settings__content">
       <section class="layout-settings__section">
@@ -287,6 +288,17 @@
         >
           {{ aiTestLoading ? "正在测试连接..." : "测试 AI 模型连接" }}
         </el-button>
+
+        <el-button
+          type="success"
+          size="small"
+          plain
+          :loading="aiSaving"
+          style="width: 100%; margin-top: 8px"
+          @click="saveAiConfig"
+        >
+          保存配置到数据库
+        </el-button>
       </section>
     </div>
 
@@ -337,6 +349,35 @@ const resetIcon = markRaw(RefreshLeft);
 const copyLoading = ref(false);
 const resetLoading = ref(false);
 const aiTestLoading = ref(false);
+const aiSaving = ref(false);
+
+async function onDrawerOpen() {
+  await settingsStore.loadActiveAiConfig();
+}
+
+async function saveAiConfig() {
+  if (!settingsStore.aiApiUrl || !settingsStore.aiApiKey || !settingsStore.aiModel) {
+    ElMessage.warning("请先填写完整的 API 地址、Key 和模型名称");
+    return;
+  }
+  aiSaving.value = true;
+  try {
+    const payload = {
+      apiUrl: settingsStore.aiApiUrl,
+      apiKey: settingsStore.aiApiKey,
+      model: settingsStore.aiModel,
+    };
+    const saved = settingsStore.aiConfigId
+      ? await AolongAiAPI.updateModelConfig(settingsStore.aiConfigId, payload)
+      : await AolongAiAPI.createModelConfig(payload);
+    settingsStore.setAiConfig(saved);
+    ElMessage.success("模型配置已保存到数据库");
+  } catch (e: any) {
+    ElMessage.error(e?.message || "保存失败");
+  } finally {
+    aiSaving.value = false;
+  }
+}
 
 async function testAiConnection() {
   if (!settingsStore.aiApiUrl || !settingsStore.aiApiKey || !settingsStore.aiModel) {

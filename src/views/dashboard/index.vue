@@ -542,6 +542,7 @@ const benchmarkCases = [
 }
 
 .bench-item {
+  flex: 1;
   padding: 16px 18px;
   min-height: 84px;
   border-radius: 12px;

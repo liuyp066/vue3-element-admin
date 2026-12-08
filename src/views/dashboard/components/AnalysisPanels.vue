@@ -631,7 +631,7 @@
               当前选中周：{{ activeTouchpointWeekObj?.lab || "-" }}
             </span>
           </div>
-          <div class="space-y-2.5">
+          <div v-if="hasActiveTouchpointProds" class="space-y-2.5">
             <div v-for="p in activeTouchpointProds" :key="p.name" class="flex items-center gap-3 text-sm">
               <span style="width: 112px; color: #475569; font-weight: 500;">{{ p.name }}</span>
               <div
@@ -651,6 +651,26 @@
               <span style="width: 132px; text-align: right; color: #1e293b; font-weight: 600;">
                 {{ p.v }} 万（{{ p.p }}%）
               </span>
+            </div>
+          </div>
+          <div
+            v-else
+            class="rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-4 py-5 text-center text-xs text-slate-500"
+          >
+            <div>
+              该周原始触点台账仅汇总了周总产能（<b class="text-slate-700">{{ Number(activeTouchpointWeekObj?.tot ?? 0).toFixed(2) }}</b> 万），未拆分六大产品明细。
+            </div>
+            <div v-if="touchpointWeeksWithProds.length" class="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
+              <span>可点击查看有产品明细的周次：</span>
+              <button
+                v-for="pw in touchpointWeeksWithProds"
+                :key="'pw-' + pw.lab"
+                type="button"
+                class="px-2 py-0.5 rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 cursor-pointer"
+                @click="selectedTouchpointWeek = pw.lab"
+              >
+                {{ pw.lab }}
+              </button>
             </div>
           </div>
 
@@ -3472,6 +3492,14 @@ const activeTouchpointProds = computed(() => {
   if (wk?.prods?.length) return wk.prods;
   return wc.value.prods || [];
 });
+
+const hasActiveTouchpointProds = computed(() =>
+  activeTouchpointProds.value.some((p: any) => Number(p.v || 0) > 0),
+);
+
+const touchpointWeeksWithProds = computed(() =>
+  (wc.value.weekly || []).filter((w: any) => (w.prods || []).some((p: any) => Number(p.v || 0) > 0)),
+);
 
 const activeWeekManagerList = computed(() =>
   (activeTouchpointWeekObj.value?.people_list || []).filter((mp: any) => mp.role !== "智企工程师"),

@@ -20,7 +20,70 @@ export interface AiChatRecordItem {
   createdAt: string;
 }
 
+export interface AiModelConfig {
+  id: string;
+  name: string | null;
+  apiUrl: string;
+  apiKey: string;
+  model: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AiModelConfigInput = {
+  name?: string;
+  apiUrl: string;
+  apiKey: string;
+  model: string;
+  isActive?: boolean;
+};
+
 export const AolongAiAPI = {
+  getModelConfigs() {
+    return request<unknown, AiModelConfig[]>({
+      url: "/api/v1/ai/model-configs",
+      method: "get",
+    });
+  },
+
+  getActiveModelConfig() {
+    return request<unknown, { config: AiModelConfig | null }>({
+      url: "/api/v1/ai/model-configs/active",
+      method: "get",
+    });
+  },
+
+  createModelConfig(data: AiModelConfigInput) {
+    return request<unknown, AiModelConfig>({
+      url: "/api/v1/ai/model-configs",
+      method: "post",
+      data,
+    });
+  },
+
+  updateModelConfig(id: string, data: Partial<AiModelConfigInput>) {
+    return request<unknown, AiModelConfig>({
+      url: `/api/v1/ai/model-configs/${id}`,
+      method: "patch",
+      data,
+    });
+  },
+
+  activateModelConfig(id: string) {
+    return request<unknown, AiModelConfig>({
+      url: `/api/v1/ai/model-configs/${id}/activate`,
+      method: "post",
+    });
+  },
+
+  deleteModelConfig(id: string) {
+    return request<unknown, { success: boolean }>({
+      url: `/api/v1/ai/model-configs/${id}`,
+      method: "delete",
+    });
+  },
+
   getSchema() {
     return request<unknown, { schema: string }>({
       url: "/api/v1/ai/schema",

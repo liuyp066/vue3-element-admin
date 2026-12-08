@@ -54,10 +54,50 @@ export const useSettingsStore = defineStore("setting", () => {
   const grayMode = useStorage(STORAGE_KEYS.GRAY_MODE, false);
   const colorWeak = useStorage(STORAGE_KEYS.COLOR_WEAK, false);
 
-  // 澳龙机器人 AI 模型配置（内置默认值，持久化存储在本地）
-  const aiApiUrl = useStorage("aolong_ai_api_url", "https://api.deepseek.com/v1");
-  const aiApiKey = useStorage("aolong_ai_api_key", "");
-  const aiModel = useStorage("aolong_ai_model", "deepseek-chat");
+  // 澳龙机器人 AI 模型配置：从后端数据库加载，不再存浏览器 localStorage
+  const aiApiUrl = ref("");
+  const aiApiKey = ref("");
+  const aiModel = ref("");
+  const aiConfigId = ref<string | null>(null);
+
+  function setAiConfig(config: { id: string; apiUrl: string; apiKey: string; model: string } | null) {
+    aiConfigId.value = config?.id ?? null;
+    aiApiUrl.value = config?.apiUrl ?? "";
+    aiApiKey.value = config?.apiKey ?? "";
+    aiModel.value = config?.model ?? "";
+  }
+
+  /** 从数据库读取当前生效配置；数据库为空时把浏览器旧配置一次性迁移入库 */
+  async function loadActiveAiConfig() {
+    try {
+      const { AolongAiAPI } = await import("@/api/ai");
+      const { config } = await AolongAiAPI.getActiveModelConfig();
+      if (config?.id) {
+        setAiConfig(config);
+        return config;
+      }
+
+      const legacyKey = localStorage.getItem("aolong_ai_api_key") || "";
+      if (legacyKey) {
+        const migrated = await AolongAiAPI.createModelConfig({
+          name: "从浏览器本地配置迁移",
+          apiUrl: localStorage.getItem("aolong_ai_api_url") || "https://api.deepseek.com/v1",
+          apiKey: legacyKey,
+          model: localStorage.getItem("aolong_ai_model") || "deepseek-chat",
+        });
+        localStorage.removeItem("aolong_ai_api_key");
+        localStorage.removeItem("aolong_ai_api_url");
+        localStorage.removeItem("aolong_ai_model");
+        setAiConfig(migrated);
+        return migrated;
+      }
+
+      setAiConfig(null);
+      return null;
+    } catch {
+      return null;
+    }
+  }
 
   // 主题变化监听
   let stopWatchingSystemTheme: (() => void) | undefined;
@@ -164,6 +204,9 @@ export const useSettingsStore = defineStore("setting", () => {
     aiApiUrl,
     aiApiKey,
     aiModel,
+    aiConfigId,
+    setAiConfig,
+    loadActiveAiConfig,
     sidebarColorScheme,
     layout,
     themePalette,
